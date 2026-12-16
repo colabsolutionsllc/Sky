@@ -91,3 +91,36 @@ Any custom OpenAI-compatible endpoint:
 ```bash
 sky run "Bold the header row" --base-url https://your-gateway.example/v1 --api-key "..." --model your-vlm
 ```
+
+## Nvidia DGX Spark & Multi-Endpoint LAN Setup
+
+Save multiple local-network OpenAI-compatible endpoints (vLLM, NVIDIA NIM, Ollama, SGLang, llama.cpp) and swap between servers and models in one click from the HUD or CLI—with **$0 token cost**.
+
+Auto-scan a DGX Spark host on your LAN (probes ports `8000`, `8001`, `11434`, `8080`, `1234`, `30000` and discovers all served `/v1/models`):
+```bash
+sky endpoints scan dgx-spark.local --activate
+```
+
+Or add named endpoints manually (URLs auto-normalize to `/v1` and probe available models):
+```bash
+sky endpoints add "DGX Spark vLLM" 192.168.1.50:8000 --model Qwen/Qwen2.5-VL-72B-Instruct --activate
+sky endpoints add "DGX Spark Ollama" 192.168.1.50:11434 --model gemma4:27b --api-key ollama
+```
+
+Register extra models on an endpoint, probe all saved servers in parallel, and swap seamlessly:
+```bash
+sky endpoints add-model dgx-spark-ollama qwen2.5vl:32b
+sky endpoints probe
+sky endpoints use dgx-spark-ollama --model gemma4:27b
+sky endpoints list
+```
+
+Import the included template (`examples/dgx-spark.endpoints.json`) after editing your DGX Spark IP:
+```bash
+sky endpoints import examples/dgx-spark.endpoints.json
+```
+
+Launch Sky directly against any saved endpoint profile (or swap live inside the Control Studio HUD):
+```bash
+sky serve --endpoint dgx-spark-vllm --mode live --port 8765
+```

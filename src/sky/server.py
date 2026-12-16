@@ -1,16 +1,23 @@
 """Async HTTP + WebSocket HUD & Overlay Control Server for Sky.
 
 Exposes:
-- `GET  /`                       -> Interactive Skydive-style Control Pill + Annotated Desktop Studio
-- `GET  /api/state`              -> Current config, presets, desktop frame, annotations & telemetry
-- `POST /api/config`             -> Live-switch OpenAI-compatible presets/URLs (OpenAI, Ollama, LM Studio, vLLM...)
-- `POST /api/probe`              -> Test `GET {base_url}/models` connectivity and discover loaded models
-- `POST /api/instruct`           -> Submit voice/text instruction (supports mid-task barge-in steering)
-- `POST /api/audio`              -> Transcribe WAV via OpenAI-compatible `/v1/audio/transcriptions` & execute
-- `POST /api/confirm`            -> Approve or cancel a high-risk action confirmation gate
-- `POST /api/stop`               -> Emergency stop / double-Esc preemption
-- `DELETE /api/annotations/{id}` -> Dismiss one or all on-screen overlay annotations
-- `GET  /ws`                     -> Bidirectional WebSocket live stream
+- `GET    /`                              -> Interactive Skydive-style Control Pill + Annotated Desktop Studio
+- `GET    /api/state`                     -> Current config, presets, saved endpoints, frame, annotations & telemetry
+- `POST   /api/config`                    -> Live-switch OpenAI-compatible presets/URLs or screen capture target
+- `POST   /api/probe`                     -> Test `GET {base_url}/models` connectivity and discover loaded models
+- `GET    /api/endpoints`                 -> List saved LAN / DGX Spark / cloud endpoints and active selection
+- `POST   /api/endpoints`                 -> Add or update a named endpoint profile (with optional /v1/models sync)
+- `POST   /api/endpoints/probe-all`       -> Concurrently probe all (or one) saved endpoints and merge models
+- `POST   /api/endpoints/scan`            -> Scan a LAN host (e.g. dgx-spark.local) for live OpenAI ports
+- `DELETE /api/endpoints/{id}`            -> Delete a saved endpoint profile
+- `POST   /api/endpoints/{id}/models`     -> Add or remove model IDs on a saved endpoint
+- `POST   /api/endpoints/{id}/activate`   -> 1-click live swap to an endpoint and specific model
+- `POST   /api/instruct`                  -> Submit voice/text instruction (supports mid-task barge-in steering)
+- `POST   /api/audio`                     -> Transcribe WAV via OpenAI-compatible `/v1/audio/transcriptions` & execute
+- `POST   /api/confirm`                   -> Approve or cancel a high-risk action confirmation gate
+- `POST   /api/stop`                      -> Emergency stop / double-Esc preemption
+- `DELETE /api/annotations/{id}`        -> Dismiss one or all on-screen overlay annotations
+- `GET    /ws`                            -> Bidirectional WebSocket live stream
 """
 
 from __future__ import annotations
@@ -21,7 +28,9 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
+from sky.capture import has_hardware_display
 from sky.config import PRESETS, SkyConfig
+from sky.endpoints import EndpointProfile, EndpointRegistry
 from sky.mock_openai import create_mock_openai_app
 from sky.session import SkySession
 
@@ -30,11 +39,19 @@ STATIC_DIR = Path(__file__).parent / "hud_static"
 
 
 class SkyHUDServer:
-    """Hosts the real-time WebSocket HUD and optional local mock OpenAI server."""
+    """Hosts the real-time WebSocket HUD, Endpoint Registry API, and optional mock server."""
 
-    def __init__(self, session: SkySession, mock_url: str = "") -> None:
+    def __init__(
+        self,
+        session: SkySession,
+        mock_url: str = "",
+        registry: EndpointRegistry | None = None,
+        cli_force_virtual: bool = False,
+    ) -> None:
         self.session = session
         self.mock_url = mock_url
+        self.registry = registry or EndpointRegistry()
+        self._cli_force_virtual = cli_force_virtual
         self.ws_clients: set[web.WebSocketResponse] = set()
         self.session.subscribe(self._broadcast_event)
 
@@ -51,12 +68,29 @@ class SkyHUDServer:
         for ws in dead:
             self.ws_clients.discard(ws)
 
+    def _endpoints_payload(self) -> dict[str, Any]:
+        return {
+            "endpoints": [ep.public_dict() for ep in self.registry.list_endpoints()],
+            "active_endpoint_id": self.registry.active_endpoint_id,
+            "active_model": self.registry.active_model,
+        }
+
     def create_app(self) -> web.Application:
         app = web.Application(client_max_size=16 * 1024 * 1024)
         app.router.add_get("/", self.handle_index)
         app.router.add_get("/api/state", self.handle_state)
         app.router.add_post("/api/config", self.handle_update_config)
         app.router.add_post("/api/probe", self.handle_probe)
+
+        # Register literal endpoint routes before parameterized /{endpoint_id}
+        app.router.add_get("/api/endpoints", self.handle_list_endpoints)
+        app.router.add_post("/api/endpoints", self.handle_upsert_endpoint)
+        app.router.add_post("/api/endpoints/probe-all", self.handle_probe_all_endpoints)
+        app.router.add_post("/api/endpoints/scan", self.handle_scan_endpoints)
+        app.router.add_delete("/api/endpoints/{endpoint_id}", self.handle_delete_endpoint)
+        app.router.add_post("/api/endpoints/{endpoint_id}/models", self.handle_update_endpoint_models)
+        app.router.add_post("/api/endpoints/{endpoint_id}/activate", self.handle_activate_endpoint)
+
         app.router.add_post("/api/instruct", self.handle_instruct)
         app.router.add_post("/api/audio", self.handle_audio)
         app.router.add_post("/api/confirm", self.handle_confirm)
@@ -98,7 +132,9 @@ class SkyHUDServer:
             {
                 "config": self.session.config.public_dict(),
                 "presets": presets_info,
+                **self._endpoints_payload(),
                 "mock_url": self.mock_url,
+                "virtual_canvas_active": self.session.capturer.force_virtual,
                 "show_password_vault": self.session.virtual_canvas.show_password_vault,
                 "frame": {
                     "jpeg_b64": frame.jpeg_b64,
@@ -121,6 +157,7 @@ class SkyHUDServer:
         preset_changed = bool(preset and preset != cfg.preset)
         if preset == "builtin-mock" and self.mock_url:
             cfg.preset = "builtin-mock"
+            cfg.active_endpoint_id = ""
             cfg.base_url = self.mock_url
             cfg.api_key = "mock"
             cfg.planner_model = "sky-mock-vlm-1"
@@ -133,6 +170,7 @@ class SkyHUDServer:
         elif preset and preset in PRESETS and preset != cfg.preset:
             fresh = SkyConfig.from_preset(preset)
             cfg.preset = fresh.preset
+            cfg.active_endpoint_id = ""
             cfg.base_url = fresh.base_url
             cfg.api_key = fresh.api_key
             cfg.planner_model = fresh.planner_model
@@ -160,14 +198,35 @@ class SkyHUDServer:
         if "api_key" in data and data["api_key"] and data["api_key"] != "***":
             cfg.api_key = str(data["api_key"])
 
+        virtual_changed = False
+        if "force_virtual" in data and data["force_virtual"] is not None:
+            fv = bool(data["force_virtual"])
+            if not fv and not has_hardware_display():
+                fv = True
+            self.session.capturer.force_virtual = fv
+            self.session.driver.force_virtual = fv
+            virtual_changed = True
+
         if "show_password_vault" in data:
             self.session.virtual_canvas.show_password_vault = bool(data["show_password_vault"])
 
-        if preset_changed or "show_password_vault" in data:
+        if preset_changed or virtual_changed or "show_password_vault" in data:
             await self.session.refresh_frame(force=True)
 
-        await self._broadcast_event({"type": "config_updated", "config": cfg.public_dict()})
-        return web.json_response({"ok": True, "config": cfg.public_dict()})
+        await self._broadcast_event(
+            {
+                "type": "config_updated",
+                "config": cfg.public_dict(),
+                "virtual_canvas_active": self.session.capturer.force_virtual,
+            }
+        )
+        return web.json_response(
+            {
+                "ok": True,
+                "config": cfg.public_dict(),
+                "virtual_canvas_active": self.session.capturer.force_virtual,
+            }
+        )
 
     async def handle_probe(self, request: web.Request) -> web.Response:
         data = await request.json() if request.can_read_body else {}
@@ -185,12 +244,217 @@ class SkyHUDServer:
             }
         )
 
+    async def handle_list_endpoints(self, _request: web.Request) -> web.Response:
+        return web.json_response(self._endpoints_payload())
+
+    async def handle_upsert_endpoint(self, request: web.Request) -> web.Response:
+        data = await request.json()
+        raw_url = str(data.get("base_url") or "").strip()
+        if not raw_url:
+            return web.json_response({"ok": False, "error": "base_url is required"}, status=400)
+
+        raw_models = data.get("models") or []
+        if isinstance(raw_models, str):
+            models = [m.strip() for m in raw_models.split(",") if m.strip()]
+        else:
+            models = [str(m).strip() for m in raw_models if str(m).strip()]
+
+        ep_id = str(data.get("id") or "").strip()
+        existing = self.registry.get(ep_id) if ep_id else None
+        raw_key = data.get("api_key")
+        if raw_key == "***" and existing is not None:
+            api_key = existing.api_key
+        elif raw_key is not None and str(raw_key).strip() != "":
+            api_key = str(raw_key).strip()
+        elif existing is not None:
+            api_key = existing.api_key
+        else:
+            api_key = "EMPTY"
+
+        prof = EndpointProfile.from_dict(
+            {
+                "id": ep_id,
+                "name": str(data.get("name") or raw_url),
+                "base_url": raw_url,
+                "api_key": api_key,
+                "models": models,
+                "default_model": str(data.get("default_model") or (models[0] if models else "")),
+                "decider_model": str(data.get("decider_model") or "local-rules"),
+                "decider_endpoint_id": str(data.get("decider_endpoint_id") or ""),
+                "stt_base_url": str(data.get("stt_base_url") or ""),
+                "tags": data.get("tags") or ["lan"],
+                "is_local": bool(data.get("is_local", not raw_url.startswith("https://api.openai.com"))),
+            }
+        )
+        prof = self.registry.upsert(prof)
+
+        probe_res = None
+        if data.get("probe", True):
+            probe_res = await self.registry.probe_endpoint(self.session.client, prof.id, sync_models=True)
+            prof = self.registry.get(prof.id) or prof
+
+        if data.get("activate"):
+            chosen_model = str(data.get("default_model") or "").strip() or None
+            prof, _ = self.registry.set_active(prof.id, model=chosen_model)
+            self.registry.apply_to_config(self.session.config, prof.id, model=chosen_model)
+            if not self._cli_force_virtual and has_hardware_display():
+                self.session.capturer.force_virtual = False
+                self.session.driver.force_virtual = False
+                await self.session.refresh_frame(force=True)
+            await self._broadcast_event(
+                {
+                    "type": "config_updated",
+                    "config": self.session.config.public_dict(),
+                    "virtual_canvas_active": self.session.capturer.force_virtual,
+                }
+            )
+
+        payload = self._endpoints_payload()
+        await self._broadcast_event({"type": "endpoints_updated", **payload})
+        return web.json_response({"ok": True, "endpoint": prof.public_dict(), "probe": probe_res, **payload})
+
+    async def handle_delete_endpoint(self, request: web.Request) -> web.Response:
+        ep_id = request.match_info.get("endpoint_id", "")
+        if not self.registry.remove(ep_id):
+            return web.json_response({"ok": False, "error": f"Unknown endpoint '{ep_id}'"}, status=404)
+        if self.session.config.active_endpoint_id == ep_id:
+            self.session.config.active_endpoint_id = ""
+        payload = self._endpoints_payload()
+        await self._broadcast_event({"type": "endpoints_updated", **payload})
+        return web.json_response({"ok": True, **payload})
+
+    async def handle_update_endpoint_models(self, request: web.Request) -> web.Response:
+        ep_id = request.match_info.get("endpoint_id", "")
+        if self.registry.get(ep_id) is None:
+            return web.json_response({"ok": False, "error": f"Unknown endpoint '{ep_id}'"}, status=404)
+        data = await request.json()
+
+        to_add = data.get("add") or []
+        if isinstance(to_add, str):
+            to_add = [m.strip() for m in to_add.split(",") if m.strip()]
+        to_rem = data.get("remove") or []
+        if isinstance(to_rem, str):
+            to_rem = [m.strip() for m in to_rem.split(",") if m.strip()]
+
+        if to_add:
+            self.registry.add_models(ep_id, [str(m) for m in to_add])
+        for m in to_rem:
+            self.registry.remove_model(ep_id, str(m))
+
+        prof = self.registry.get(ep_id)
+        if prof is not None and data.get("default_model"):
+            prof.default_model = str(data["default_model"]).strip()
+            if prof.default_model and prof.default_model not in prof.models:
+                prof.models.insert(0, prof.default_model)
+            self.registry.save()
+
+        payload = self._endpoints_payload()
+        await self._broadcast_event({"type": "endpoints_updated", **payload})
+        return web.json_response({"ok": True, "endpoint": prof.public_dict() if prof else None, **payload})
+
+    async def handle_activate_endpoint(self, request: web.Request) -> web.Response:
+        ep_id = request.match_info.get("endpoint_id", "")
+        data = await request.json() if request.can_read_body else {}
+        model = str(data.get("model") or "").strip() or None
+        decider_model = str(data.get("decider_model") or "").strip() or None
+        try:
+            prof, chosen = self.registry.set_active(ep_id, model=model, decider_model=decider_model)
+            self.registry.apply_to_config(self.session.config, ep_id, model=chosen)
+        except KeyError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=404)
+
+        if "force_virtual" in data and data["force_virtual"] is not None:
+            fv = bool(data["force_virtual"])
+            if not fv and not has_hardware_display():
+                fv = True
+            self.session.capturer.force_virtual = fv
+            self.session.driver.force_virtual = fv
+        elif not self._cli_force_virtual and has_hardware_display() and self.session.capturer.force_virtual:
+            # Restore live desktop capture when switching away from builtin-mock unless user forced virtual
+            self.session.capturer.force_virtual = False
+            self.session.driver.force_virtual = False
+        await self.session.refresh_frame(force=True)
+
+        ep_payload = self._endpoints_payload()
+        await self._broadcast_event(
+            {
+                "type": "config_updated",
+                "config": self.session.config.public_dict(),
+                "virtual_canvas_active": self.session.capturer.force_virtual,
+            }
+        )
+        await self._broadcast_event({"type": "endpoints_updated", **ep_payload})
+        return web.json_response(
+            {
+                "ok": True,
+                "config": self.session.config.public_dict(),
+                "endpoint": prof.public_dict(),
+                "virtual_canvas_active": self.session.capturer.force_virtual,
+                **ep_payload,
+            }
+        )
+
+    async def handle_probe_all_endpoints(self, request: web.Request) -> web.Response:
+        data = await request.json() if request.can_read_body else {}
+        ep_id = str(data.get("endpoint_id") or "").strip()
+        if ep_id:
+            try:
+                results = [await self.registry.probe_endpoint(self.session.client, ep_id, sync_models=True)]
+            except KeyError as exc:
+                return web.json_response({"ok": False, "error": str(exc)}, status=404)
+        else:
+            results = await self.registry.probe_all(self.session.client, sync_models=True)
+        payload = self._endpoints_payload()
+        await self._broadcast_event({"type": "endpoints_updated", **payload})
+        return web.json_response({"ok": True, "results": results, **payload})
+
+    async def handle_scan_endpoints(self, request: web.Request) -> web.Response:
+        data = await request.json()
+        host = str(data.get("host") or "").strip()
+        if not host:
+            return web.json_response({"ok": False, "error": "host is required"}, status=400)
+        name_prefix = str(data.get("name_prefix") or "DGX Spark").strip() or "DGX Spark"
+        api_key = str(data.get("api_key") or "EMPTY").strip() or "EMPTY"
+        raw_ports = data.get("ports")
+        ports: list[int] | None = None
+        if isinstance(raw_ports, list) and raw_ports:
+            ports = [int(p) for p in raw_ports]
+        elif isinstance(raw_ports, str) and raw_ports.strip():
+            ports = [int(p.strip()) for p in raw_ports.split(",") if p.strip()]
+
+        found = await self.registry.scan_host(
+            self.session.client,
+            host=host,
+            name_prefix=name_prefix,
+            ports=ports,
+            api_key=api_key,
+        )
+        if data.get("activate_first") and found:
+            self.registry.set_active(found[0].id)
+            self.registry.apply_to_config(self.session.config, found[0].id)
+            await self._broadcast_event(
+                {
+                    "type": "config_updated",
+                    "config": self.session.config.public_dict(),
+                    "virtual_canvas_active": self.session.capturer.force_virtual,
+                }
+            )
+
+        payload = self._endpoints_payload()
+        await self._broadcast_event({"type": "endpoints_updated", **payload})
+        return web.json_response(
+            {
+                "ok": True,
+                "discovered": [ep.public_dict() for ep in found],
+                **payload,
+            }
+        )
+
     async def handle_instruct(self, request: web.Request) -> web.Response:
         data = await request.json()
         instruction = str(data.get("instruction", "")).strip()
         if not instruction:
             return web.json_response({"ok": False, "error": "Empty instruction"}, status=400)
-        # Launch asynchronously so HTTP returns promptly and WebSocket streams every action live
         asyncio.create_task(self._safe_run_instruction(instruction))
         return web.json_response({"ok": True, "queued": instruction})
 
@@ -268,6 +532,7 @@ async def run_hud_server(
     port: int = 8765,
     with_mock: bool = True,
     force_virtual: bool = False,
+    registry: EndpointRegistry | None = None,
 ) -> tuple[web.AppRunner, web.AppRunner | None, SkySession, str]:
     mock_runner: web.AppRunner | None = None
     mock_url = ""
@@ -277,7 +542,6 @@ async def run_hud_server(
         await mock_runner.setup()
         mock_site = web.TCPSite(mock_runner, "127.0.0.1", 0)
         await mock_site.start()
-        # Discover assigned ephemeral port
         sockets = mock_site._server.sockets  # type: ignore[union-attr]
         mock_port = sockets[0].getsockname()[1]
         mock_url = f"http://127.0.0.1:{mock_port}/v1"
@@ -290,7 +554,12 @@ async def run_hud_server(
             config.stt_base_url = mock_url
 
     session = SkySession(config=config, force_virtual=force_virtual)
-    hud = SkyHUDServer(session=session, mock_url=mock_url)
+    hud = SkyHUDServer(
+        session=session,
+        mock_url=mock_url,
+        registry=registry or EndpointRegistry(),
+        cli_force_virtual=force_virtual,
+    )
     app = hud.create_app()
     runner = web.AppRunner(app)
     await runner.setup()

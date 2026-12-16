@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "active_endpoint_id": "dgx-vllm",
+  "active_model": "Qwen/Qwen2.5-VL-72B-Instruct",
+  "endpoints": [
+    {
+      "id": "dgx-vllm",
+      "name": "Nvidia DGX Spark (vLLM Vision)",
+      "base_url": "http://dgx-spark.local:8000/v1",
+      "api_key": "EMPTY",
+      "models": [
+        "Qwen/Qwen2.5-VL-72B-Instruct",
+        "Qwen/Qwen2.5-VL-32B-Instruct",
+        "nvidia/Llama-3.1-Nemotron-70B-Instruct"
+      ],
+      "default_model": "Qwen/Qwen2.5-VL-72B-Instruct",
+      "decider_model": "local-rules",
+      "decider_endpoint_id": "dgx-fast-decider",
+      "stt_base_url": "http://dgx-spark.local:8178/v1",
+      "tags": ["dgx-spark", "lan", "vllm"],
+      "is_local": true
+    },
+    {
+      "id": "dgx-ollama",
+      "name": "Nvidia DGX Spark (Ollama)",
+      "base_url": "http://dgx-spark.local:11434/v1",
+      "api_key": "ollama",
+      "models": [
+        "gemma4:27b",
+        "qwen2.5vl:32b",
+        "qwen2.5vl:7b"
+      ],
+      "default_model": "gemma4:27b",
+      "decider_model": "local-rules",
+      "tags": ["dgx-spark", "lan", "ollama"],
+      "is_local": true
+    },
+    {
+      "id": "dgx-fast-decider",
+      "name": "Nvidia DGX Spark (Fast Safety Decider / NIM)",
+      "base_url": "http://dgx-spark.local:8001/v1",
+      "api_key": "EMPTY",
+      "models": [
+        "Qwen/Qwen3-4B-Instruct",
+        "meta/llama-3.2-3b-instruct"
+      ],
+      "default_model": "Qwen/Qwen3-4B-Instruct",
+      "decider_model": "local-rules",
+      "tags": ["dgx-spark", "lan", "decider"],
+      "is_local": true
+    },
+    {
+      "id": "mac-ollama",
+      "name": "Local Mac Ollama (Fallback)",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "api_key": "ollama",
+      "models": [
+        "gemma4:12b",
+        "qwen2.5vl:7b"
+      ],
+      "default_model": "gemma4:12b",
+      "decider_model": "local-rules",
+      "tags": ["localhost", "ollama"],
+      "is_local": true
+    }
+  ]
+}

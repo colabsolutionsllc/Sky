@@ -104,6 +104,19 @@ PRESETS: dict[str, ProviderPreset] = {
         is_local=True,
         notes="Lightweight C/C++ local OpenAI-compatible server + whisper.cpp on port 8178.",
     ),
+    "dgx-spark": ProviderPreset(
+        name="dgx-spark",
+        label="Nvidia DGX Spark (LAN vLLM / NIM / Ollama)",
+        base_url="http://dgx-spark.local:8000/v1",
+        planner_model="Qwen/Qwen2.5-VL-72B-Instruct",
+        decider_model="local-rules",
+        stt_base_url="http://dgx-spark.local:8178/v1",
+        stt_model="whisper-1",
+        env_key="DGX_SPARK_API_KEY",
+        default_api_key="EMPTY",
+        is_local=True,
+        notes="Local-network Nvidia DGX Spark OpenAI-compatible server (vLLM, NIM, SGLang, Ollama).",
+    ),
 }
 
 
@@ -125,6 +138,7 @@ def primary_modifier(platform_name: str | None = None) -> str:
 @dataclass
 class SkyConfig:
     preset: str = "ollama"
+    active_endpoint_id: str = ""
     base_url: str = "http://127.0.0.1:11434/v1"
     api_key: str = "ollama"
     planner_model: str = "qwen2.5vl:7b"
@@ -241,7 +255,12 @@ class SkyConfig:
     def public_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["has_api_key"] = bool(self.api_key)
-        d["api_key"] = "***" if self.api_key and self.api_key not in ("ollama", "lm-studio", "EMPTY", "llamacpp", "local") else self.api_key
+        d["api_key"] = (
+            "***"
+            if self.api_key
+            and self.api_key not in ("ollama", "lm-studio", "EMPTY", "llamacpp", "local", "dgx", "local-test", "mock")
+            else self.api_key
+        )
         d["decider_api_key"] = "***" if self.decider_api_key else ""
         d["platform"] = detect_platform()
         return d

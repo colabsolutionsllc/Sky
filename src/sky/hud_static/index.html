@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sky — Cross-Platform Voice &amp; Screen Control Studio</title>
-  <meta name="description" content="Clean-room cross-platform computer-use control pill, live screen annotation overlay, and OpenAI-compatible cloud or local model studio." />
+  <meta name="description" content="Clean-room cross-platform computer-use control pill, live screen annotation overlay, and multi-endpoint OpenAI-compatible LAN/DGX Spark model studio." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -57,15 +57,15 @@
       flex-direction: column;
       align-items: center;
       gap: 10px;
-      padding: 14px 18px 12px;
-      background: linear-gradient(180deg, hsla(216, 26%, 8%, 0.96) 0%, hsla(216, 26%, 8%, 0.82) 100%);
+      padding: 12px 18px;
+      background: linear-gradient(180deg, hsla(216, 26%, 8%, 0.96) 0%, hsla(216, 26%, 8%, 0.84) 100%);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-subtle);
     }
 
     .brand-bar {
       width: 100%;
-      max-width: 1360px;
+      max-width: 1380px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -75,8 +75,9 @@
 
     .brand-title {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
     .brand-title h1 {
@@ -91,10 +92,45 @@
       color: var(--text-muted);
     }
 
-    .shortcut-hints {
+    .header-right {
       display: flex;
       align-items: center;
       gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .quick-swap-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quick-swap-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .quick-swap-select {
+      max-width: 310px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .quick-swap-select:focus {
+      border-color: var(--accent);
+    }
+
+    .shortcut-hints {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       font-size: 11.5px;
       color: var(--text-secondary);
     }
@@ -180,8 +216,8 @@
       background: var(--bg-elevated);
       color: var(--text-primary);
       border-radius: var(--radius-sm);
-      padding: 6px 12px;
-      font-size: 12.5px;
+      padding: 6px 11px;
+      font-size: 12px;
       font-weight: 500;
       font-family: inherit;
       cursor: pointer;
@@ -189,8 +225,14 @@
     }
 
     .btn:hover {
-      background: hsl(216, 18%, 21%);
+      background: hsl(216, 18%, 22%);
       border-color: var(--border-strong);
+    }
+
+    .btn-xs {
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 5px;
     }
 
     .btn-primary {
@@ -225,16 +267,16 @@
 
     /* Main Workspace Layout */
     main.workspace {
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 0 auto;
       padding: 16px 18px 28px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 360px;
+      grid-template-columns: minmax(0, 1fr) 390px;
       gap: 16px;
       align-items: start;
     }
 
-    @media (max-width: 1024px) {
+    @media (max-width: 1080px) {
       main.workspace {
         grid-template-columns: 1fr;
       }
@@ -274,10 +316,19 @@
       height: 8px;
       border-radius: 50%;
       background: var(--accent);
+      flex-shrink: 0;
     }
 
     .status-dot.busy {
       background: var(--amber);
+    }
+
+    .status-dot.offline {
+      background: var(--danger);
+    }
+
+    .status-dot.unknown {
+      background: var(--text-muted);
     }
 
     .quick-prompts {
@@ -371,7 +422,7 @@
       color: #fff;
     }
 
-    /* Safety Confirmation Countdown Modal on Viewport */
+    /* Safety Confirmation Countdown Modal */
     .confirm-banner {
       position: absolute;
       bottom: 16px;
@@ -408,7 +459,7 @@
       color: var(--text-secondary);
     }
 
-    /* Side Inspector: OpenAI Endpoint Switcher & 6-Clock Telemetry */
+    /* Side Inspector */
     aside.inspector {
       display: flex;
       flex-direction: column;
@@ -430,17 +481,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .field-group {
-      margin-bottom: 9px;
+      margin-bottom: 8px;
     }
 
     .field-group label {
       display: block;
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--text-secondary);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .field-input, .field-select {
@@ -450,7 +502,7 @@
       border-radius: var(--radius-sm);
       color: var(--text-primary);
       padding: 6px 9px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-family: inherit;
       outline: none;
     }
@@ -468,6 +520,175 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
+    }
+
+    /* Multi-Endpoint & Model Registry UI */
+    .ep-drawer {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+
+    .ep-drawer.open {
+      display: block;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .ep-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ep-empty {
+      padding: 10px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+    }
+
+    .ep-card {
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .ep-card.active {
+      border-color: var(--accent);
+      background: hsla(160, 45%, 14%, 0.22);
+    }
+
+    .ep-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ep-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: 12.5px;
+      min-width: 0;
+    }
+
+    .ep-title span.name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lat-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .ep-url {
+      margin: 3px 0 7px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    .ep-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .model-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .model-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+    }
+
+    .model-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .model-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #051610;
+      font-weight: 600;
+    }
+
+    .model-pill .rm-x {
+      font-size: 11px;
+      opacity: 0.65;
+      margin-left: 2px;
+    }
+
+    .model-pill .rm-x:hover {
+      opacity: 1;
+    }
+
+    details.manual-override {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    details.manual-override summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      user-select: none;
+      margin-bottom: 8px;
     }
 
     .probe-readout {
@@ -510,7 +731,7 @@
     }
 
     .event-feed {
-      max-height: 230px;
+      max-height: 200px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -556,10 +777,16 @@
         <h1>Sky Control Studio</h1>
         <span class="brand-sub" id="os-badge">Cross-Platform OpenAI-Compatible Agent</span>
       </div>
-      <div class="shortcut-hints">
-        <span>Focus <kbd>Ctrl</kbd>+<kbd>Space</kbd></span>
-        <span>Voice/Text <kbd>Ctrl</kbd>+<kbd>D</kbd></span>
-        <span>Emergency Stop <kbd>Esc</kbd> &times; 2</span>
+      <div class="header-right">
+        <div class="quick-swap-wrap">
+          <label class="quick-swap-label" for="quick-swap-select">Active Model</label>
+          <select id="quick-swap-select" class="quick-swap-select" title="1-click swap across saved LAN/DGX Spark endpoints and models"></select>
+        </div>
+        <div class="shortcut-hints">
+          <span>Focus <kbd>Ctrl</kbd>+<kbd>Space</kbd></span>
+          <span>Voice <kbd>Ctrl</kbd>+<kbd>D</kbd></span>
+          <span>Stop <kbd>Esc</kbd>&times;2</span>
+        </div>
       </div>
     </div>
 
@@ -596,7 +823,8 @@
           <span id="active-window-label">Connecting to Sky session...</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <button type="button" class="btn" id="clear-annotations-btn">Clear Marks</button>
+          <button type="button" class="btn btn-xs" id="virtual-toggle-btn" title="Switch between Real Screen capture and Virtual Sandbox">Screen: Virtual</button>
+          <button type="button" class="btn btn-xs" id="clear-annotations-btn">Clear Marks</button>
         </div>
       </div>
 
@@ -628,58 +856,116 @@
       </div>
     </section>
 
-    <!-- Right: Cloud / Local OpenAI API Switcher & 6-Clock Millisecond Telemetry -->
+    <!-- Right: Saved LAN / DGX Spark Endpoints + Manual Override + Telemetry -->
     <aside class="inspector">
-      <section class="panel-card" aria-label="OpenAI-Compatible Model Endpoint">
+      <section class="panel-card" aria-label="Saved Endpoints and Models">
         <h2>
-          <span>Cloud / Local OpenAI API</span>
-          <button type="button" class="btn" id="probe-btn" style="padding:3px 9px; font-size:11.5px;">Probe /v1/models</button>
+          <span>Saved Endpoints &amp; Models</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-xs" id="probe-all-btn">Probe All</button>
+            <button type="button" class="btn btn-xs btn-primary" id="toggle-ep-drawer-btn">+ Add / Scan</button>
+          </div>
         </h2>
 
-        <div class="field-group">
-          <label for="preset-select">Provider Preset</label>
-          <select id="preset-select" class="field-select"></select>
+        <!-- Expandable Add Endpoint / Scan DGX Spark Host Drawer -->
+        <div class="ep-drawer" id="ep-drawer">
+          <div class="tab-bar">
+            <button type="button" class="tab-btn active" id="tab-scan-btn">Scan DGX Host</button>
+            <button type="button" class="tab-btn" id="tab-add-btn">Add Endpoint</button>
+          </div>
+
+          <div id="pane-scan">
+            <div class="field-group">
+              <label for="scan-host-input">LAN Hostname or IP (e.g. dgx-spark.local or 192.168.1.50)</label>
+              <input id="scan-host-input" class="field-input mono" type="text" placeholder="dgx-spark.local" />
+            </div>
+            <div class="row-2">
+              <div class="field-group">
+                <label for="scan-prefix-input">Display Prefix</label>
+                <input id="scan-prefix-input" class="field-input" type="text" value="DGX Spark" />
+              </div>
+              <div class="field-group">
+                <label for="scan-key-input">API Key (optional)</label>
+                <input id="scan-key-input" class="field-input mono" type="text" value="EMPTY" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="run-scan-btn" style="width:100%;">Scan &amp; Add Live Endpoints</button>
+          </div>
+
+          <div id="pane-add" style="display:none;">
+            <div class="row-2">
+              <div class="field-group">
+                <label for="new-ep-name">Endpoint Name</label>
+                <input id="new-ep-name" class="field-input" type="text" placeholder="DGX Spark vLLM" />
+              </div>
+              <div class="field-group">
+                <label for="new-ep-key">API Key / $ENV_VAR</label>
+                <input id="new-ep-key" class="field-input mono" type="text" value="EMPTY" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="new-ep-url">OpenAI-Compatible URL (auto-normalizes /v1)</label>
+              <input id="new-ep-url" class="field-input mono" type="text" placeholder="http://192.168.1.50:8000/v1" />
+            </div>
+            <div class="field-group">
+              <label for="new-ep-models">Model IDs (comma-separated, or leave blank to auto-discover)</label>
+              <input id="new-ep-models" class="field-input mono" type="text" placeholder="Qwen/Qwen2.5-VL-72B-Instruct, gemma4:27b" />
+            </div>
+            <div class="field-group">
+              <label for="new-ep-decider">Safety Decider</label>
+              <input id="new-ep-decider" class="field-input mono" type="text" value="local-rules" />
+            </div>
+            <button type="button" class="btn btn-primary" id="save-new-ep-btn" style="width:100%;">Save &amp; Discover Models</button>
+          </div>
         </div>
 
-        <div class="field-group">
-          <label for="base-url-input">OpenAI-Compatible Base URL</label>
-          <input id="base-url-input" class="field-input mono" type="text" placeholder="http://127.0.0.1:11434/v1" />
-        </div>
+        <div class="ep-list" id="endpoints-list"></div>
 
-        <div class="row-2">
+        <details class="manual-override">
+          <summary>Built-in Presets &amp; Manual Override</summary>
           <div class="field-group">
-            <label for="planner-model-input">Planner Model</label>
-            <input id="planner-model-input" list="discovered-models" class="field-input mono" type="text" />
-            <datalist id="discovered-models"></datalist>
+            <label for="preset-select">Built-in Preset</label>
+            <select id="preset-select" class="field-select"></select>
           </div>
           <div class="field-group">
-            <label for="decider-model-input">Safety Decider</label>
-            <input id="decider-model-input" class="field-input mono" type="text" placeholder="local-rules" />
+            <label for="base-url-input">OpenAI-Compatible Base URL</label>
+            <input id="base-url-input" class="field-input mono" type="text" placeholder="http://127.0.0.1:11434/v1" />
           </div>
-        </div>
-
-        <div class="row-2">
-          <div class="field-group">
-            <label for="api-key-input">API Key (optional locally)</label>
-            <input id="api-key-input" class="field-input mono" type="password" placeholder="ollama / sk-..." />
+          <div class="row-2">
+            <div class="field-group">
+              <label for="planner-model-input">Planner Model</label>
+              <input id="planner-model-input" list="discovered-models" class="field-input mono" type="text" />
+              <datalist id="discovered-models"></datalist>
+            </div>
+            <div class="field-group">
+              <label for="decider-model-input">Safety Decider</label>
+              <input id="decider-model-input" class="field-input mono" type="text" placeholder="local-rules" />
+            </div>
           </div>
-          <div class="field-group">
-            <label for="speed-select">Cursor Action Speed</label>
-            <select id="speed-select" class="field-select">
-              <option value="deliberate">Deliberate</option>
-              <option value="balanced">Balanced</option>
-              <option value="fast">Fast</option>
-            </select>
+          <div class="row-2">
+            <div class="field-group">
+              <label for="api-key-input">API Key</label>
+              <input id="api-key-input" class="field-input mono" type="password" placeholder="EMPTY / ollama / sk-..." />
+            </div>
+            <div class="field-group">
+              <label for="speed-select">Cursor Action Speed</label>
+              <select id="speed-select" class="field-select">
+                <option value="deliberate">Deliberate</option>
+                <option value="balanced">Balanced</option>
+                <option value="fast">Fast</option>
+              </select>
+            </div>
           </div>
-        </div>
-
-        <button type="button" class="btn btn-primary" id="save-config-btn" style="width:100%;">Apply Endpoint Settings</button>
-        <div class="probe-readout" id="probe-readout">Ready to probe cloud or local `/v1/models`.</div>
-
-        <div class="toggle-row">
-          <label for="vault-toggle" style="cursor:pointer;">Simulate open 1Password window (Privacy Mask)</label>
-          <input type="checkbox" id="vault-toggle" />
-        </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-primary" id="save-config-btn" style="flex:1;">Apply Override</button>
+            <button type="button" class="btn" id="probe-btn">Probe</button>
+          </div>
+          <div class="probe-readout" id="probe-readout">Ready to probe `/v1/models`.</div>
+          <div class="toggle-row">
+            <label for="vault-toggle" style="cursor:pointer;">Simulate open 1Password window (Privacy Mask)</label>
+            <input type="checkbox" id="vault-toggle" />
+          </div>
+        </details>
       </section>
 
       <section class="panel-card" aria-label="Latency Telemetry and Action Stream">
@@ -706,6 +992,10 @@
     const state = {
       presets: {},
       config: {},
+      endpoints: [],
+      activeEndpointId: '',
+      activeModel: '',
+      virtualCanvasActive: true,
       annotations: [],
       pendingConfirmationId: null,
       ws: null,
@@ -792,9 +1082,199 @@
       el('m-total').textContent = `${t.total_ms.toFixed(1)}ms`;
     }
 
-    function applyConfigToForm(cfg) {
+    function renderQuickSwapDropdown() {
+      const sel = el('quick-swap-select');
+      sel.innerHTML = '';
+
+      for (const ep of state.endpoints) {
+        const grp = document.createElement('optgroup');
+        grp.label = `${ep.name} (${ep.last_status})`;
+        const list = ep.models && ep.models.length ? ep.models : [ep.default_model || '(default)'];
+        for (const m of list) {
+          const opt = document.createElement('option');
+          opt.value = `ep::${ep.id}::${m === '(default)' ? '' : m}`;
+          opt.textContent = `${ep.id} · ${m}`;
+          grp.appendChild(opt);
+        }
+        sel.appendChild(grp);
+      }
+
+      const sysGrp = document.createElement('optgroup');
+      sysGrp.label = 'Built-in Presets';
+      for (const key of Object.keys(state.presets)) {
+        const opt = document.createElement('option');
+        opt.value = `preset::${key}`;
+        opt.textContent = `${key} · ${state.presets[key].planner_model}`;
+        sysGrp.appendChild(opt);
+      }
+      sel.appendChild(sysGrp);
+
+      if (state.config.active_endpoint_id) {
+        const target = `ep::${state.config.active_endpoint_id}::${state.config.planner_model || ''}`;
+        if (sel.querySelector(`option[value="${CSS.escape(target)}"]`)) {
+          sel.value = target;
+        }
+      } else if (state.config.preset) {
+        const target = `preset::${state.config.preset}`;
+        if (sel.querySelector(`option[value="${CSS.escape(target)}"]`)) {
+          sel.value = target;
+        }
+      }
+    }
+
+    function renderEndpoints() {
+      const list = el('endpoints-list');
+      list.innerHTML = '';
+
+      if (!state.endpoints.length) {
+        const empty = document.createElement('div');
+        empty.className = 'ep-empty';
+        empty.textContent = 'No saved LAN/DGX Spark endpoints yet. Click "+ Add / Scan" to scan your DGX Spark IP or add a URL.';
+        list.appendChild(empty);
+        renderQuickSwapDropdown();
+        return;
+      }
+
+      for (const ep of state.endpoints) {
+        const isEpActive = ep.id === state.activeEndpointId && state.config.active_endpoint_id === ep.id;
+        const card = document.createElement('div');
+        card.className = 'ep-card' + (isEpActive ? ' active' : '');
+
+        const head = document.createElement('div');
+        head.className = 'ep-head';
+
+        const title = document.createElement('div');
+        title.className = 'ep-title';
+        const dot = document.createElement('span');
+        dot.className = 'status-dot ' + (ep.last_status === 'online' ? '' : ep.last_status === 'offline' ? 'offline' : 'unknown');
+        title.appendChild(dot);
+
+        const nm = document.createElement('span');
+        nm.className = 'name';
+        nm.textContent = ep.name;
+        title.appendChild(nm);
+
+        if (ep.last_latency_ms !== null && ep.last_latency_ms !== undefined) {
+          const lat = document.createElement('span');
+          lat.className = 'lat-badge';
+          lat.textContent = `${Math.round(ep.last_latency_ms)}ms`;
+          title.appendChild(lat);
+        }
+        head.appendChild(title);
+
+        const acts = document.createElement('div');
+        acts.className = 'ep-actions';
+
+        const addModelBtn = document.createElement('button');
+        addModelBtn.type = 'button';
+        addModelBtn.className = 'btn btn-xs';
+        addModelBtn.textContent = '+ Model';
+        addModelBtn.onclick = async () => {
+          const m = prompt(`Add model ID to ${ep.name} (e.g. gemma4:27b or Qwen/Qwen2.5-VL-72B-Instruct):`);
+          if (!m || !m.trim()) return;
+          const r = await fetch(`/api/endpoints/${ep.id}/models`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ add: m.trim() }),
+          });
+          const d = await r.json();
+          if (d.ok) applyEndpointsState(d);
+        };
+        acts.appendChild(addModelBtn);
+
+        const probeBtn = document.createElement('button');
+        probeBtn.type = 'button';
+        probeBtn.className = 'btn btn-xs';
+        probeBtn.textContent = 'Probe';
+        probeBtn.onclick = async () => {
+          const r = await fetch('/api/endpoints/probe-all', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint_id: ep.id }),
+          });
+          const d = await r.json();
+          if (d.ok) {
+            applyEndpointsState(d);
+            const res = d.results[0];
+            logEvent(res.ok ? `Probed ${ep.id}: online (${res.latency_ms}ms)` : `Probed ${ep.id}: ${res.error}`, res.ok ? 'ok' : 'warn');
+          }
+        };
+        acts.appendChild(probeBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-xs';
+        delBtn.textContent = '×';
+        delBtn.title = `Delete ${ep.name}`;
+        delBtn.onclick = async () => {
+          const r = await fetch(`/api/endpoints/${ep.id}`, { method: 'DELETE' });
+          const d = await r.json();
+          if (d.ok) applyEndpointsState(d);
+        };
+        acts.appendChild(delBtn);
+
+        head.appendChild(acts);
+        card.appendChild(head);
+
+        const urlEl = document.createElement('div');
+        urlEl.className = 'ep-url';
+        urlEl.textContent = ep.base_url;
+        card.appendChild(urlEl);
+
+        const pills = document.createElement('div');
+        pills.className = 'model-pills';
+        const models = ep.models && ep.models.length ? ep.models : [ep.default_model || 'Activate endpoint'];
+        for (const m of models) {
+          const isModelActive = isEpActive && (state.config.planner_model === m || (!state.config.planner_model && m === 'Activate endpoint'));
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'model-pill' + (isModelActive ? ' active' : '');
+          pill.textContent = m;
+          pill.onclick = () => activateEndpoint(ep.id, m === 'Activate endpoint' ? '' : m);
+
+          if (ep.models && ep.models.length > 0) {
+            const rm = document.createElement('span');
+            rm.className = 'rm-x';
+            rm.textContent = '×';
+            rm.title = `Remove ${m}`;
+            rm.onclick = async (ev) => {
+              ev.stopPropagation();
+              const r = await fetch(`/api/endpoints/${ep.id}/models`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ remove: m }),
+              });
+              const d = await r.json();
+              if (d.ok) applyEndpointsState(d);
+            };
+            pill.appendChild(rm);
+          }
+          pills.appendChild(pill);
+        }
+        card.appendChild(pills);
+        list.appendChild(card);
+      }
+
+      renderQuickSwapDropdown();
+    }
+
+    function applyEndpointsState(data) {
+      state.endpoints = data.endpoints || [];
+      state.activeEndpointId = data.active_endpoint_id || '';
+      state.activeModel = data.active_model || '';
+      renderEndpoints();
+    }
+
+    function applyConfigToForm(cfg, virtualActive = null) {
       state.config = cfg;
-      el('os-badge').textContent = `OS: ${cfg.platform}  |  Model: ${cfg.planner_model}`;
+      if (virtualActive !== null && virtualActive !== undefined) {
+        state.virtualCanvasActive = Boolean(virtualActive);
+      }
+      el('virtual-toggle-btn').textContent = state.virtualCanvasActive ? 'Screen: Virtual' : 'Screen: Real Desktop';
+
+      const epTag = cfg.active_endpoint_id ? `${cfg.active_endpoint_id} · ` : '';
+      el('os-badge').textContent = `OS: ${cfg.platform}  |  ${epTag}${cfg.planner_model}`;
+
       if (el('preset-select').querySelector(`option[value="${cfg.preset}"]`)) {
         el('preset-select').value = cfg.preset;
       }
@@ -804,12 +1284,33 @@
       el('api-key-input').value = cfg.api_key || '';
       el('mode-select').value = cfg.mode || 'dry-run';
       el('speed-select').value = cfg.action_speed || 'balanced';
+      renderEndpoints();
+    }
+
+    async function activateEndpoint(endpointId, model = '') {
+      const resp = await fetch(`/api/endpoints/${endpointId}/activate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model }),
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        logEvent(`Activation failed: ${data.error}`, 'err');
+        return;
+      }
+      applyEndpointsState(data);
+      applyConfigToForm(data.config, data.virtual_canvas_active);
+      logEvent(`Switched to ${data.endpoint.name} -> ${data.config.planner_model}`);
     }
 
     async function loadInitialState() {
       const resp = await fetch('/api/state');
       const data = await resp.json();
       state.presets = data.presets || {};
+      state.endpoints = data.endpoints || [];
+      state.activeEndpointId = data.active_endpoint_id || '';
+      state.activeModel = data.active_model || '';
+      state.virtualCanvasActive = Boolean(data.virtual_canvas_active);
 
       const sel = el('preset-select');
       sel.innerHTML = '';
@@ -820,7 +1321,7 @@
         sel.appendChild(opt);
       }
 
-      applyConfigToForm(data.config);
+      applyConfigToForm(data.config, data.virtual_canvas_active);
       el('vault-toggle').checked = Boolean(data.show_password_vault);
 
       if (data.frame && data.frame.jpeg_b64) {
@@ -892,7 +1393,10 @@
             logEvent(`PREEMPTED: ${msg.reason}`, 'warn');
             break;
           case 'config_updated':
-            applyConfigToForm(msg.config);
+            applyConfigToForm(msg.config, msg.virtual_canvas_active);
+            break;
+          case 'endpoints_updated':
+            applyEndpointsState(msg);
             break;
           case 'run_finished':
             el('ws-dot').classList.remove('busy');
@@ -933,7 +1437,7 @@
         body: JSON.stringify(payload),
       });
       const data = await resp.json();
-      if (data.config) applyConfigToForm(data.config);
+      if (data.config) applyConfigToForm(data.config, data.virtual_canvas_active);
       logEvent(`Updated config -> ${data.config.preset} (${data.config.mode})`);
     }
 
@@ -947,6 +1451,115 @@
     });
 
     el('mode-select').addEventListener('change', () => saveConfig({ mode: el('mode-select').value }));
+
+    el('virtual-toggle-btn').addEventListener('click', () => {
+      saveConfig({ force_virtual: !state.virtualCanvasActive });
+    });
+
+    el('quick-swap-select').addEventListener('change', async (e) => {
+      const val = e.target.value;
+      if (val.startsWith('ep::')) {
+        const [, epId, model] = val.split('::');
+        await activateEndpoint(epId, model || '');
+      } else if (val.startsWith('preset::')) {
+        const preset = val.slice('preset::'.length);
+        await saveConfig({ preset });
+      }
+    });
+
+    el('toggle-ep-drawer-btn').addEventListener('click', () => {
+      el('ep-drawer').classList.toggle('open');
+    });
+
+    el('tab-scan-btn').addEventListener('click', () => {
+      el('tab-scan-btn').classList.add('active');
+      el('tab-add-btn').classList.remove('active');
+      el('pane-scan').style.display = '';
+      el('pane-add').style.display = 'none';
+    });
+
+    el('tab-add-btn').addEventListener('click', () => {
+      el('tab-add-btn').classList.add('active');
+      el('tab-scan-btn').classList.remove('active');
+      el('pane-add').style.display = '';
+      el('pane-scan').style.display = 'none';
+    });
+
+    el('run-scan-btn').addEventListener('click', async () => {
+      const host = el('scan-host-input').value.trim();
+      if (!host) {
+        logEvent('Enter a DGX Spark hostname or IP to scan.', 'warn');
+        return;
+      }
+      logEvent(`Scanning ${host} for OpenAI-compatible ports...`);
+      const resp = await fetch('/api/endpoints/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host,
+          name_prefix: el('scan-prefix-input').value.trim() || 'DGX Spark',
+          api_key: el('scan-key-input').value.trim() || 'EMPTY',
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        applyEndpointsState(data);
+        if (data.discovered.length) {
+          logEvent(`Discovered ${data.discovered.length} endpoint(s) on ${host}`);
+          el('ep-drawer').classList.remove('open');
+        } else {
+          logEvent(`No live OpenAI ports responded on ${host}`, 'warn');
+        }
+      }
+    });
+
+    el('save-new-ep-btn').addEventListener('click', async () => {
+      const name = el('new-ep-name').value.trim();
+      const base_url = el('new-ep-url').value.trim();
+      if (!base_url) {
+        logEvent('Enter an OpenAI-compatible base URL.', 'warn');
+        return;
+      }
+      const resp = await fetch('/api/endpoints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name || base_url,
+          base_url,
+          api_key: el('new-ep-key').value.trim() || 'EMPTY',
+          models: el('new-ep-models').value.trim(),
+          decider_model: el('new-ep-decider').value.trim() || 'local-rules',
+          probe: true,
+          activate: true,
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        applyEndpointsState(data);
+        el('new-ep-name').value = '';
+        el('new-ep-url').value = '';
+        el('new-ep-models').value = '';
+        el('ep-drawer').classList.remove('open');
+        logEvent(`Saved endpoint ${data.endpoint.name}`);
+      } else {
+        logEvent(`Failed to save endpoint: ${data.error}`, 'err');
+      }
+    });
+
+    el('probe-all-btn').addEventListener('click', async () => {
+      logEvent('Probing all saved endpoints...');
+      const resp = await fetch('/api/endpoints/probe-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        applyEndpointsState(data);
+        const online = (data.results || []).filter((r) => r.ok).length;
+        logEvent(`Probed ${(data.results || []).length} endpoint(s): ${online} online`);
+      }
+    });
 
     el('preset-select').addEventListener('change', () => {
       const p = state.presets[el('preset-select').value];
