@@ -40,7 +40,7 @@ class OpenAICompatClient:
         self.config = config
         self._external_client = http_client is not None
         self._client = http_client or httpx.AsyncClient(
-            timeout=httpx.Timeout(connect=5.0, read=60.0, write=15.0, pool=5.0)
+            timeout=httpx.Timeout(connect=5.0, read=120.0, write=15.0, pool=5.0)
         )
 
     async def aclose(self) -> None:
@@ -159,7 +159,7 @@ class OpenAICompatClient:
                     include_image=attempt_with_image,
                 ),
                 "temperature": 0.1,
-                "max_tokens": 512,
+                "max_tokens": 1024,
                 "stream": True,
             }
             async with self._client.stream(
@@ -168,12 +168,12 @@ class OpenAICompatClient:
                 headers=self._headers(self.config.api_key),
                 json=payload,
             ) as resp:
-                if resp.status_code == 400 and attempt_with_image:
+                if resp.status_code in (400, 422) and attempt_with_image:
                     body = (await resp.aread()).decode("utf-8", errors="replace").lower()
                     if any(tok in body for tok in ("image", "vision", "multimodal", "content")):
                         # Local text-only LLM fallback
                         continue
-                    raise RuntimeError(f"Planner HTTP 400: {body[:300]}")
+                    raise RuntimeError(f"Planner HTTP {resp.status_code}: {body[:300]}")
                 if resp.status_code >= 400:
                     body = (await resp.aread()).decode("utf-8", errors="replace")
                     raise RuntimeError(f"Planner HTTP {resp.status_code}: {body[:300]}")

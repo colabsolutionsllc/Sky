@@ -39,35 +39,55 @@ pip install -e ".[dev]"
 
 **3. Verify and launch Sky:**
 
+Inspect OS drivers and OpenAI-compatible presets:
 ```bash
-# Inspect OS drivers & OpenAI-compatible presets
 sky presets
 sky doctor
+```
 
-# Run a zero-key end-to-end streaming walkthrough (uses embedded OpenAI SSE simulator)
+Run a zero-key end-to-end streaming walkthrough (uses embedded OpenAI SSE simulator):
+```bash
 sky demo
+```
 
-# Launch the interactive Control Pill & Annotated Desktop Studio
+Launch the interactive Control Pill and Annotated Desktop Studio:
+```bash
 sky serve --preset builtin-mock --mode live --port 8765
+```
+
+**Updating an existing clone:**
+
+Pull the latest commits and refresh your editable install:
+```bash
+git pull origin main
+pip install -e ".[dev,gui]"
 ```
 
 ## Connecting Cloud or Local OpenAI-Compatible Models
 
+Local Ollama (Vision + Planning, $0/hr, zero data leaves machine):
 ```bash
-# Local Ollama (Vision + Planning, $0/hr, zero data leaves machine)
 ollama pull qwen2.5vl:7b
 sky serve --preset ollama --model qwen2.5vl:7b
+```
 
-# Local LM Studio (`lms server start` on port 1234)
+Local LM Studio (`lms server start` on port 1234):
+```bash
 sky serve --preset lmstudio --model qwen2.5-vl-7b-instruct
+```
 
-# Self-hosted vLLM
+Self-hosted vLLM:
+```bash
 sky serve --preset vllm --base-url http://127.0.0.1:8000/v1 --model Qwen/Qwen2.5-VL-7B-Instruct
+```
 
-# Cloud OpenAI API (GPT-6.1 Terra)
+Cloud OpenAI API (`GPT-6.1 Terra`):
+```bash
 export OPENAI_API_KEY="sk-..."
 sky serve --preset openai --model gpt-6.1-terra --decider gpt-4o-mini
+```
 
-# Any Custom OpenAI-Compatible Endpoint
+Any custom OpenAI-compatible endpoint:
+```bash
 sky run "Bold the header row" --base-url https://your-gateway.example/v1 --api-key "..." --model your-vlm
 ```
