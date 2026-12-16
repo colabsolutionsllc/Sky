@@ -13,6 +13,9 @@ from sky.server import STATIC_DIR, run_hud_server
 def test_cli_flags_work_before_and_after_subcommands() -> None:
     parser = build_parser()
 
+    assert parser.parse_args(["presets"]).command == "presets"
+    assert parser.parse_args(["demo"]).command == "demo"
+
     # Exact Quick Start `sky serve` invocation (flags AFTER subcommand)
     a1 = parser.parse_args(["serve", "--preset", "builtin-mock", "--mode", "live", "--port", "8765"])
     assert a1.command == "serve"

@@ -294,6 +294,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("presets", help="List cloud and local OpenAI-compatible provider presets")
+    sub.add_parser("demo", help="Run zero-key end-to-end walkthrough using embedded OpenAI SSE simulator")
 
     p_doc = sub.add_parser("doctor", help="Verify OS display drivers and probe the configured OpenAI-compatible API")
     _add_common_options(p_doc, suppress_defaults=True)
