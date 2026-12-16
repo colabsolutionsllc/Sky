@@ -12,20 +12,42 @@ A clean-room, cross-platform (**macOS**, **Windows**, **Linux**) voice and scree
 
 ## Quick Start
 
+**1. Clone and enter the repository:**
+
 ```bash
-git clone https://github.com/colabsolutionsllc/Sky.git && cd Sky
+git clone https://github.com/colabsolutionsllc/Sky.git
+cd Sky
+```
+
+**2. Create a virtual environment and install:**
+
+*macOS / Linux:*
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+```
 
-# 1. Inspect OS drivers & OpenAI-compatible presets
+*Windows (PowerShell):*
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
+*(Optional: install `pip install -e ".[dev,gui]"` to add `pynput` for cross-platform live mouse/keyboard injection.)*
+
+**3. Verify and launch Sky:**
+
+```bash
+# Inspect OS drivers & OpenAI-compatible presets
 sky presets
 sky doctor
 
-# 2. Run a zero-key end-to-end streaming walkthrough (uses embedded OpenAI SSE simulator)
+# Run a zero-key end-to-end streaming walkthrough (uses embedded OpenAI SSE simulator)
 sky demo
 
-# 3. Launch the interactive Control Pill & Annotated Desktop Studio
+# Launch the interactive Control Pill & Annotated Desktop Studio
 sky serve --preset builtin-mock --mode live --port 8765
 ```
 

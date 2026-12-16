@@ -118,6 +118,7 @@ class SkyHUDServer:
         cfg = self.session.config
 
         preset = data.get("preset")
+        preset_changed = bool(preset and preset != cfg.preset)
         if preset == "builtin-mock" and self.mock_url:
             cfg.preset = "builtin-mock"
             cfg.base_url = self.mock_url
@@ -125,7 +126,10 @@ class SkyHUDServer:
             cfg.planner_model = "sky-mock-vlm-1"
             cfg.decider_model = "sky-mock-decider-fast"
             cfg.decider_base_url = self.mock_url
+            cfg.decider_api_key = ""
             cfg.stt_base_url = self.mock_url
+            self.session.capturer.force_virtual = True
+            self.session.driver.force_virtual = True
         elif preset and preset in PRESETS and preset != cfg.preset:
             fresh = SkyConfig.from_preset(preset)
             cfg.preset = fresh.preset
@@ -133,6 +137,8 @@ class SkyHUDServer:
             cfg.api_key = fresh.api_key
             cfg.planner_model = fresh.planner_model
             cfg.decider_model = fresh.decider_model
+            cfg.decider_base_url = fresh.decider_base_url
+            cfg.decider_api_key = fresh.decider_api_key
             cfg.stt_base_url = fresh.stt_base_url
 
         for field_name in (
@@ -156,6 +162,8 @@ class SkyHUDServer:
 
         if "show_password_vault" in data:
             self.session.virtual_canvas.show_password_vault = bool(data["show_password_vault"])
+
+        if preset_changed or "show_password_vault" in data:
             await self.session.refresh_frame(force=True)
 
         await self._broadcast_event({"type": "config_updated", "config": cfg.public_dict()})
