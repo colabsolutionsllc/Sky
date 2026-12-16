@@ -1,0 +1,51 @@
+# Sky (`sky-agent`)
+
+A clean-room, cross-platform (**macOS**, **Windows**, **Linux**) voice and screen computer-use agent inspired by OpenAI Skydive—architected to run on **any OpenAI-compatible cloud or local AI endpoint** (`OpenAI`, `OpenRouter`, `Ollama`, `LM Studio`, `vLLM`, `llama.cpp`, and `whisper.cpp`).
+
+## Highlights
+
+- **Universal OpenAI `/v1` Compatibility:** Swap between cloud frontier VLMs (`gpt-6.1-terra`, `gpt-4o`, OpenRouter) and 100% local inference (`Ollama`, `LM Studio`, `vLLM`, `llama-server`) with zero vendor SDK lock-in.
+- **Tier-0 `<5 ms` Local Reflex Fast-Path:** Deterministic navigation commands (`scroll down`, `again`, `next tab`, `undo`, `zoom in`, `press mod+t`, `clear marks`, `stop`) execute locally in under 5 milliseconds with zero tokens spent.
+- **Line-Streamed Execution & Mid-Task Barge-In Steering:** Streams 1-command-per-line DSL over SSE so Action #1 executes while Action #2 is still generating; submitting a new voice/text instruction immediately cancels and redirects the running plan.
+- **Operate + On-Screen Teaching Overlay:** Supports physical mouse/keyboard actions (`CLICK`, `TYPE`, `KEY`, `SCROLL`, `DRAG`) **and** visual teaching marks (`ANNOTATE_CIRCLE`, `ANNOTATE_ARROW`, `ANNOTATE_NOTE`) with individual `×` close controls.
+- **Code-Enforced Two-Tier Safety & Privacy Redaction:** Hard deterministic blocklist against shell/credential attacks, pre-send/pre-delete confirmation gates, optional fast-decider LLM scoring, double-`Esc` / >6px physical mouse takeover, and automatic redaction of password managers (`1Password`, `Bitwarden`, `KeePassXC`, `Keychain`).
+
+## Quick Start
+
+```bash
+git clone https://github.com/colabsolutionsllc/Sky.git && cd Sky
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+# 1. Inspect OS drivers & OpenAI-compatible presets
+sky presets
+sky doctor
+
+# 2. Run a zero-key end-to-end streaming walkthrough (uses embedded OpenAI SSE simulator)
+sky demo
+
+# 3. Launch the interactive Control Pill & Annotated Desktop Studio
+sky serve --preset builtin-mock --mode live --port 8765
+```
+
+## Connecting Cloud or Local OpenAI-Compatible Models
+
+```bash
+# Local Ollama (Vision + Planning, $0/hr, zero data leaves machine)
+ollama pull qwen2.5vl:7b
+sky serve --preset ollama --model qwen2.5vl:7b
+
+# Local LM Studio (`lms server start` on port 1234)
+sky serve --preset lmstudio --model qwen2.5-vl-7b-instruct
+
+# Self-hosted vLLM
+sky serve --preset vllm --base-url http://127.0.0.1:8000/v1 --model Qwen/Qwen2.5-VL-7B-Instruct
+
+# Cloud OpenAI API (GPT-6.1 Terra)
+export OPENAI_API_KEY="sk-..."
+sky serve --preset openai --model gpt-6.1-terra --decider gpt-4o-mini
+
+# Any Custom OpenAI-Compatible Endpoint
+sky run "Bold the header row" --base-url https://your-gateway.example/v1 --api-key "..." --model your-vlm
+```

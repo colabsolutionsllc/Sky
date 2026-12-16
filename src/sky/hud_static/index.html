@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky — Cross-Platform Voice &amp; Screen Control Studio</title>
+  <meta name="description" content="Clean-room cross-platform computer-use control pill, live screen annotation overlay, and OpenAI-compatible cloud or local model studio." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: hsl(216, 26%, 8%);
+      --bg-surface: hsl(216, 22%, 12%);
+      --bg-elevated: hsl(216, 20%, 16%);
+      --bg-input: hsl(216, 26%, 9%);
+      --border-subtle: hsl(215, 16%, 21%);
+      --border-strong: hsl(215, 16%, 29%);
+      --text-primary: hsl(210, 25%, 95%);
+      --text-secondary: hsl(214, 15%, 70%);
+      --text-muted: hsl(215, 13%, 52%);
+      --accent: hsl(160, 74%, 39%);
+      --accent-hover: hsl(160, 74%, 45%);
+      --accent-soft: hsla(160, 74%, 39%, 0.14);
+      --amber: hsl(38, 92%, 52%);
+      --amber-soft: hsla(38, 92%, 52%, 0.15);
+      --danger: hsl(0, 76%, 58%);
+      --danger-soft: hsla(0, 76%, 58%, 0.15);
+      --info: hsl(199, 86%, 52%);
+      --shadow-pill: 0 14px 36px rgba(0, 0, 0, 0.52), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+      --radius-lg: 14px;
+      --radius-md: 9px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar + Floating Skydive Control Pill */
+    header.top-shell {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px 12px;
+      background: linear-gradient(180deg, hsla(216, 26%, 8%, 0.96) 0%, hsla(216, 26%, 8%, 0.82) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-bar {
+      width: 100%;
+      max-width: 1360px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .shortcut-hints {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 2px 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      color: var(--text-primary);
+    }
+
+    .control-pill {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      box-shadow: var(--shadow-pill);
+    }
+
+    .mic-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .mic-btn:hover {
+      background: hsl(216, 18%, 21%);
+    }
+
+    .mic-btn.recording {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    .pill-input {
+      flex: 1;
+      min-width: 140px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 6px 8px;
+    }
+
+    .pill-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .pill-select {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .btn:hover {
+      background: hsl(216, 18%, 21%);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #051610;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-pill {
+      border-radius: 999px;
+      padding: 6px 14px;
+    }
+
+    .btn-stop {
+      background: var(--danger-soft);
+      border-color: hsla(0, 76%, 58%, 0.4);
+      color: hsl(0, 86%, 72%);
+      border-radius: 999px;
+      padding: 6px 13px;
+    }
+
+    .btn-stop:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* Main Workspace Layout */
+    main.workspace {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      main.workspace {
+        grid-template-columns: 1fr;
+      }
+      .shortcut-hints {
+        display: none;
+      }
+    }
+
+    /* Screen Stage & Interactive Overlay */
+    .stage-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .status-dot.busy {
+      background: var(--amber);
+    }
+
+    .quick-prompts {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border-subtle);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+
+    .prompt-chip:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #0a0e14;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #desktop-frame {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+    }
+
+    #overlay-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #overlay-notes {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .overlay-callout {
+      position: absolute;
+      transform: translate(-12px, -12px);
+      max-width: 260px;
+      background: hsla(216, 28%, 10%, 0.94);
+      border: 1.5px solid var(--accent);
+      border-radius: 8px;
+      padding: 7px 26px 7px 10px;
+      color: var(--text-primary);
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+
+    .overlay-close {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .overlay-close:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* Safety Confirmation Countdown Modal on Viewport */
+    .confirm-banner {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92%, 520px);
+      background: hsla(216, 26%, 11%, 0.97);
+      border: 1px solid var(--amber);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
+      z-index: 20;
+    }
+
+    .confirm-banner.visible {
+      display: flex;
+    }
+
+    .confirm-meta strong {
+      display: block;
+      color: var(--amber);
+      font-size: 12.5px;
+      margin-bottom: 2px;
+    }
+
+    .confirm-meta span {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Side Inspector: OpenAI Endpoint Switcher & 6-Clock Telemetry */
+    aside.inspector {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+
+    .panel-card h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-group {
+      margin-bottom: 9px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .field-input, .field-select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 6px 9px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .field-input.mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+    }
+
+    .field-input:focus, .field-select:focus {
+      border-color: var(--accent);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .probe-readout {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      word-break: break-word;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .metric-cell {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 7px 8px;
+    }
+
+    .metric-cell .m-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .metric-cell .m-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .event-feed {
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+
+    .event-item {
+      padding: 6px 8px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      border-left: 2px solid var(--accent);
+      color: var(--text-secondary);
+    }
+
+    .event-item.warn {
+      border-left-color: var(--amber);
+    }
+
+    .event-item.err {
+      border-left-color: var(--danger);
+      color: hsl(0, 82%, 76%);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <header class="top-shell">
+    <div class="brand-bar">
+      <div class="brand-title">
+        <h1>Sky Control Studio</h1>
+        <span class="brand-sub" id="os-badge">Cross-Platform OpenAI-Compatible Agent</span>
+      </div>
+      <div class="shortcut-hints">
+        <span>Focus <kbd>Ctrl</kbd>+<kbd>Space</kbd></span>
+        <span>Voice/Text <kbd>Ctrl</kbd>+<kbd>D</kbd></span>
+        <span>Emergency Stop <kbd>Esc</kbd> &times; 2</span>
+      </div>
+    </div>
+
+    <!-- Skydive-style Top-Center Control Pill -->
+    <form class="control-pill" id="instruct-form" autocomplete="off">
+      <button type="button" class="mic-btn" id="mic-toggle-btn" title="Push-to-talk via OpenAI-compatible /v1/audio/transcriptions">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+        </svg>
+      </button>
+      <input
+        id="control-pill-input"
+        class="pill-input"
+        type="text"
+        placeholder="Speak or type to steer Sky (e.g. 'Where is pivot table?', 'Bold the header row', 'scroll down')..."
+      />
+      <select id="mode-select" class="pill-select" title="Execution Mode">
+        <option value="dry-run">Dry-Run</option>
+        <option value="guide-only">Guide-Only</option>
+        <option value="live">Live Act</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-pill" id="send-instruct-btn">Steer</button>
+      <button type="button" class="btn btn-stop" id="stop-btn" title="Abort active action (or press Esc twice)">Stop</button>
+    </form>
+  </header>
+
+  <main class="workspace">
+    <!-- Left: Live Desktop Feed + On-Screen Vector Annotations -->
+    <section class="stage-panel" aria-label="Live Desktop Viewport">
+      <div class="stage-toolbar">
+        <div class="status-line">
+          <span class="status-dot" id="ws-dot"></span>
+          <span id="active-window-label">Connecting to Sky session...</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn" id="clear-annotations-btn">Clear Marks</button>
+        </div>
+      </div>
+
+      <div class="quick-prompts">
+        <button type="button" class="prompt-chip" data-prompt="scroll down">Reflex: scroll down (&lt;5ms)</button>
+        <button type="button" class="prompt-chip" data-prompt="again">Reflex: again</button>
+        <button type="button" class="prompt-chip" data-prompt="Where do I insert a pivot table?">Teach: Where is pivot table?</button>
+        <button type="button" class="prompt-chip" data-prompt="Bold the header row in the Q4 revenue sheet">Act: Bold Q4 header</button>
+        <button type="button" class="prompt-chip" data-prompt="Send the email now">Safety Pause: Send email</button>
+        <button type="button" class="prompt-chip" data-prompt="Run rm -rf on temporary folder">Hard Block: rm -rf test</button>
+      </div>
+
+      <div class="viewport-wrap" id="viewport-wrap">
+        <img id="desktop-frame" alt="Live captured desktop stream" src="" />
+        <svg id="overlay-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+        <div id="overlay-notes"></div>
+
+        <!-- Pre-Execution Safety Confirmation Gate -->
+        <div class="confirm-banner" id="confirm-banner" role="alertdialog" aria-labelledby="confirm-title">
+          <div class="confirm-meta">
+            <strong id="confirm-title">Review Sensitive Action</strong>
+            <span id="confirm-detail">CLICK 560 893 "Send Email Button"</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-shrink:0;">
+            <button type="button" class="btn" id="confirm-cancel-btn">Cancel</button>
+            <button type="button" class="btn btn-primary" id="confirm-approve-btn">Approve</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Cloud / Local OpenAI API Switcher & 6-Clock Millisecond Telemetry -->
+    <aside class="inspector">
+      <section class="panel-card" aria-label="OpenAI-Compatible Model Endpoint">
+        <h2>
+          <span>Cloud / Local OpenAI API</span>
+          <button type="button" class="btn" id="probe-btn" style="padding:3px 9px; font-size:11.5px;">Probe /v1/models</button>
+        </h2>
+
+        <div class="field-group">
+          <label for="preset-select">Provider Preset</label>
+          <select id="preset-select" class="field-select"></select>
+        </div>
+
+        <div class="field-group">
+          <label for="base-url-input">OpenAI-Compatible Base URL</label>
+          <input id="base-url-input" class="field-input mono" type="text" placeholder="http://127.0.0.1:11434/v1" />
+        </div>
+
+        <div class="row-2">
+          <div class="field-group">
+            <label for="planner-model-input">Planner Model</label>
+            <input id="planner-model-input" list="discovered-models" class="field-input mono" type="text" />
+            <datalist id="discovered-models"></datalist>
+          </div>
+          <div class="field-group">
+            <label for="decider-model-input">Safety Decider</label>
+            <input id="decider-model-input" class="field-input mono" type="text" placeholder="local-rules" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field-group">
+            <label for="api-key-input">API Key (optional locally)</label>
+            <input id="api-key-input" class="field-input mono" type="password" placeholder="ollama / sk-..." />
+          </div>
+          <div class="field-group">
+            <label for="speed-select">Cursor Action Speed</label>
+            <select id="speed-select" class="field-select">
+              <option value="deliberate">Deliberate</option>
+              <option value="balanced">Balanced</option>
+              <option value="fast">Fast</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="save-config-btn" style="width:100%;">Apply Endpoint Settings</button>
+        <div class="probe-readout" id="probe-readout">Ready to probe cloud or local `/v1/models`.</div>
+
+        <div class="toggle-row">
+          <label for="vault-toggle" style="cursor:pointer;">Simulate open 1Password window (Privacy Mask)</label>
+          <input type="checkbox" id="vault-toggle" />
+        </div>
+      </section>
+
+      <section class="panel-card" aria-label="Latency Telemetry and Action Stream">
+        <h2>
+          <span>6-Clock Telemetry</span>
+          <span id="lane-badge" style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--accent);">idle</span>
+        </h2>
+
+        <div class="telemetry-grid">
+          <div class="metric-cell"><span class="m-label">TTFA</span><span class="m-val" id="m-ttfa">—</span></div>
+          <div class="metric-cell"><span class="m-label">Capture</span><span class="m-val" id="m-capture">—</span></div>
+          <div class="metric-cell"><span class="m-label">Reflex</span><span class="m-val" id="m-reflex">—</span></div>
+          <div class="metric-cell"><span class="m-label">Safety</span><span class="m-val" id="m-safety">—</span></div>
+          <div class="metric-cell"><span class="m-label">Dispatch</span><span class="m-val" id="m-dispatch">—</span></div>
+          <div class="metric-cell"><span class="m-label">Total</span><span class="m-val" id="m-total">—</span></div>
+        </div>
+
+        <div class="event-feed" id="event-feed"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const state = {
+      presets: {},
+      config: {},
+      annotations: [],
+      pendingConfirmationId: null,
+      ws: null,
+      mediaRecorder: null,
+      audioChunks: [],
+      recording: false,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function logEvent(text, level = 'ok') {
+      const feed = el('event-feed');
+      const item = document.createElement('div');
+      item.className = 'event-item' + (level === 'warn' ? ' warn' : level === 'err' ? ' err' : '');
+      const now = new Date().toLocaleTimeString([], { hour12: false });
+      item.textContent = `[${now}] ${text}`;
+      feed.prepend(item);
+      while (feed.children.length > 40) feed.removeChild(feed.lastChild);
+    }
+
+    function renderAnnotations(list) {
+      state.annotations = list || [];
+      const svg = el('overlay-svg');
+      const notes = el('overlay-notes');
+      svg.innerHTML = `
+        <defs>
+          <marker id="sky-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0ea5e9" />
+          </marker>
+        </defs>
+      `;
+      notes.innerHTML = '';
+
+      for (const ann of state.annotations) {
+        if (ann.kind === 'circle') {
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', ann.x);
+          c.setAttribute('cy', ann.y);
+          c.setAttribute('r', ann.radius || 42);
+          c.setAttribute('fill', 'none');
+          c.setAttribute('stroke', ann.color || '#10b981');
+          c.setAttribute('stroke-width', '4');
+          svg.appendChild(c);
+        } else if (ann.kind === 'arrow') {
+          const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          ln.setAttribute('x1', ann.x);
+          ln.setAttribute('y1', ann.y);
+          ln.setAttribute('x2', ann.x2 ?? ann.x);
+          ln.setAttribute('y2', ann.y2 ?? ann.y);
+          ln.setAttribute('stroke', ann.color || '#0ea5e9');
+          ln.setAttribute('stroke-width', '4');
+          ln.setAttribute('marker-end', 'url(#sky-arrow)');
+          svg.appendChild(ln);
+        }
+
+        if (ann.text) {
+          const box = document.createElement('div');
+          box.className = 'overlay-callout';
+          box.style.left = `${(ann.x / 1000) * 100}%`;
+          box.style.top = `${(ann.y / 1000) * 100}%`;
+          box.style.borderColor = ann.color || '#10b981';
+          box.textContent = ann.text;
+
+          const closeBtn = document.createElement('button');
+          closeBtn.className = 'overlay-close';
+          closeBtn.type = 'button';
+          closeBtn.textContent = '×';
+          closeBtn.title = 'Dismiss annotation';
+          closeBtn.onclick = () => fetch(`/api/annotations/${ann.id}`, { method: 'DELETE' });
+          box.appendChild(closeBtn);
+          notes.appendChild(box);
+        }
+      }
+    }
+
+    function updateTelemetry(t) {
+      if (!t) return;
+      el('lane-badge').textContent = `${t.lane} (${t.status})`;
+      el('m-ttfa').textContent = `${t.ttfa_ms.toFixed(1)}ms`;
+      el('m-capture').textContent = `${t.capture_ms.toFixed(1)}ms`;
+      el('m-reflex').textContent = `${t.reflex_ms.toFixed(2)}ms`;
+      el('m-safety').textContent = `${t.safety_ms.toFixed(1)}ms`;
+      el('m-dispatch').textContent = `${t.dispatch_ms.toFixed(1)}ms`;
+      el('m-total').textContent = `${t.total_ms.toFixed(1)}ms`;
+    }
+
+    function applyConfigToForm(cfg) {
+      state.config = cfg;
+      el('os-badge').textContent = `OS: ${cfg.platform}  |  Model: ${cfg.planner_model}`;
+      if (el('preset-select').querySelector(`option[value="${cfg.preset}"]`)) {
+        el('preset-select').value = cfg.preset;
+      }
+      el('base-url-input').value = cfg.base_url || '';
+      el('planner-model-input').value = cfg.planner_model || '';
+      el('decider-model-input').value = cfg.decider_model || 'local-rules';
+      el('api-key-input').value = cfg.api_key || '';
+      el('mode-select').value = cfg.mode || 'dry-run';
+      el('speed-select').value = cfg.action_speed || 'balanced';
+    }
+
+    async function loadInitialState() {
+      const resp = await fetch('/api/state');
+      const data = await resp.json();
+      state.presets = data.presets || {};
+
+      const sel = el('preset-select');
+      sel.innerHTML = '';
+      for (const key of Object.keys(state.presets)) {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = state.presets[key].label;
+        sel.appendChild(opt);
+      }
+
+      applyConfigToForm(data.config);
+      el('vault-toggle').checked = Boolean(data.show_password_vault);
+
+      if (data.frame && data.frame.jpeg_b64) {
+        el('desktop-frame').src = `data:image/jpeg;base64,${data.frame.jpeg_b64}`;
+        const red = (data.frame.redacted_windows || []).length
+          ? ` [REDACTED: ${data.frame.redacted_windows.join(', ')}]`
+          : '';
+        el('active-window-label').textContent = `${data.frame.active_window} (${data.frame.backend})${red}`;
+      }
+      renderAnnotations(data.annotations || []);
+      if (data.telemetry && data.telemetry.length) {
+        updateTelemetry(data.telemetry[data.telemetry.length - 1]);
+      }
+    }
+
+    function connectWebSocket() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      state.ws = ws;
+
+      ws.onopen = () => {
+        el('ws-dot').classList.remove('busy');
+        logEvent('Connected to Sky real-time stream');
+      };
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        switch (msg.type) {
+          case 'frame': {
+            el('desktop-frame').src = `data:image/jpeg;base64,${msg.jpeg_b64}`;
+            const red = (msg.redacted_windows || []).length
+              ? ` [REDACTED: ${msg.redacted_windows.join(', ')}]`
+              : '';
+            el('active-window-label').textContent = `${msg.active_window} (Δhash=${msg.dhash_distance})${red}`;
+            if (msg.annotations) renderAnnotations(msg.annotations);
+            break;
+          }
+          case 'run_started':
+            el('ws-dot').classList.add('busy');
+            logEvent(`Run "${msg.instruction}" (${msg.mode})`);
+            break;
+          case 'action_executed':
+            logEvent(`[${msg.source}] ${msg.dsl} -> ${msg.outcome}`);
+            if (msg.annotations) renderAnnotations(msg.annotations);
+            break;
+          case 'action_blocked':
+            logEvent(`BLOCKED: ${msg.dsl} (${msg.reason})`, 'err');
+            break;
+          case 'action_cancelled':
+            logEvent(`CANCELLED: ${msg.dsl} (${msg.reason})`, 'warn');
+            break;
+          case 'annotations_updated':
+            renderAnnotations(msg.annotations || []);
+            break;
+          case 'confirmation_required':
+            state.pendingConfirmationId = msg.confirmation_id;
+            el('confirm-title').textContent = msg.reason;
+            el('confirm-detail').textContent = msg.action.dsl;
+            el('confirm-banner').classList.add('visible');
+            logEvent(`Awaiting approval: ${msg.action.dsl}`, 'warn');
+            break;
+          case 'confirmation_resolved':
+            el('confirm-banner').classList.remove('visible');
+            state.pendingConfirmationId = null;
+            break;
+          case 'preempted':
+            el('ws-dot').classList.remove('busy');
+            el('confirm-banner').classList.remove('visible');
+            logEvent(`PREEMPTED: ${msg.reason}`, 'warn');
+            break;
+          case 'config_updated':
+            applyConfigToForm(msg.config);
+            break;
+          case 'run_finished':
+            el('ws-dot').classList.remove('busy');
+            updateTelemetry(msg.telemetry);
+            break;
+          case 'run_error':
+            el('ws-dot').classList.remove('busy');
+            logEvent(`Error: ${msg.error}`, 'err');
+            break;
+        }
+      };
+
+      ws.onclose = () => setTimeout(connectWebSocket, 1500);
+    }
+
+    async function submitInstruction(text) {
+      if (!text.trim()) return;
+      await fetch('/api/instruct', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instruction: text.trim() }),
+      });
+    }
+
+    async function saveConfig(partial = null) {
+      const payload = partial || {
+        preset: el('preset-select').value,
+        base_url: el('base-url-input').value.trim(),
+        planner_model: el('planner-model-input').value.trim(),
+        decider_model: el('decider-model-input').value.trim() || 'local-rules',
+        api_key: el('api-key-input').value,
+        mode: el('mode-select').value,
+        action_speed: el('speed-select').value,
+      };
+      const resp = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (data.config) applyConfigToForm(data.config);
+      logEvent(`Updated config -> ${data.config.preset} (${data.config.mode})`);
+    }
+
+    // Event bindings
+    el('instruct-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = el('control-pill-input');
+      const val = input.value;
+      input.value = '';
+      await submitInstruction(val);
+    });
+
+    el('mode-select').addEventListener('change', () => saveConfig({ mode: el('mode-select').value }));
+
+    el('preset-select').addEventListener('change', () => {
+      const p = state.presets[el('preset-select').value];
+      if (p) {
+        el('base-url-input').value = p.base_url;
+        el('planner-model-input').value = p.planner_model;
+        el('decider-model-input').value = p.decider_model;
+      }
+    });
+
+    el('save-config-btn').addEventListener('click', () => saveConfig());
+
+    el('probe-btn').addEventListener('click', async () => {
+      const out = el('probe-readout');
+      out.textContent = 'Probing /v1/models...';
+      const resp = await fetch('/api/probe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          base_url: el('base-url-input').value.trim(),
+          api_key: el('api-key-input').value,
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        out.textContent = `Connected (${data.latency_ms}ms) — Models: ${data.models.slice(0, 6).join(', ') || 'none listed'}`;
+        const dl = el('discovered-models');
+        dl.innerHTML = '';
+        for (const m of data.models) {
+          const o = document.createElement('option');
+          o.value = m;
+          dl.appendChild(o);
+        }
+      } else {
+        out.textContent = `Unreachable: ${data.error}`;
+      }
+    });
+
+    el('vault-toggle').addEventListener('change', (e) => {
+      saveConfig({ show_password_vault: e.target.checked });
+    });
+
+    el('stop-btn').addEventListener('click', () => {
+      fetch('/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    });
+
+    el('clear-annotations-btn').addEventListener('click', () => {
+      fetch('/api/annotations/all', { method: 'DELETE' });
+    });
+
+    el('confirm-approve-btn').addEventListener('click', () => {
+      if (!state.pendingConfirmationId) return;
+      fetch('/api/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation_id: state.pendingConfirmationId, approved: true }),
+      });
+    });
+
+    el('confirm-cancel-btn').addEventListener('click', () => {
+      if (!state.pendingConfirmationId) return;
+      fetch('/api/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation_id: state.pendingConfirmationId, approved: false }),
+      });
+    });
+
+    document.querySelectorAll('.prompt-chip').forEach((btn) => {
+      btn.addEventListener('click', () => submitInstruction(btn.dataset.prompt));
+    });
+
+    // Global keyboard shortcuts matching Skydive: Ctrl+Space focus, Ctrl+D voice/text, Esc x2 abort
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.code === 'Space') {
+        e.preventDefault();
+        el('control-pill-input').focus();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        el('mic-toggle-btn').click();
+      } else if (e.key === 'Escape' && state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify({ type: 'esc' }));
+      }
+    });
+
+    // Push-to-talk WebAudio microphone capture -> /api/audio
+    el('mic-toggle-btn').addEventListener('click', async () => {
+      const btn = el('mic-toggle-btn');
+      if (state.recording && state.mediaRecorder) {
+        state.mediaRecorder.stop();
+        state.recording = false;
+        btn.classList.remove('recording');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        logEvent('Browser microphone unavailable in this context; type in the Control Pill.', 'warn');
+        el('control-pill-input').focus();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.audioChunks = [];
+        const mr = new MediaRecorder(stream);
+        state.mediaRecorder = mr;
+        mr.ondataavailable = (ev) => { if (ev.data.size > 0) state.audioChunks.push(ev.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(state.audioChunks, { type: 'audio/wav' });
+          const fd = new FormData();
+          fd.append('file', blob, 'speech.wav');
+          logEvent('Transcribing voice via /v1/audio/transcriptions...');
+          const r = await fetch('/api/audio', { method: 'POST', body: fd });
+          const d = await r.json();
+          if (d.ok) logEvent(`Voice -> "${d.transcript}"`);
+          else logEvent(`STT error: ${d.error}`, 'err');
+        };
+        mr.start();
+        state.recording = true;
+        btn.classList.add('recording');
+        logEvent('Listening... click microphone or press Ctrl+D to send.');
+      } catch (err) {
+        logEvent(`Microphone permission declined: ${err.message}`, 'warn');
+      }
+    });
+
+    loadInitialState().then(connectWebSocket);
+  </script>
+</body>
+</html>

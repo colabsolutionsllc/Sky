@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sky-agent"
+version = "0.1.0"
+description = "Cross-platform clean-room voice & screen computer-use agent powered by any OpenAI-compatible cloud or local AI API."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "httpx>=0.27.0",
+    "Pillow>=10.2.0",
+    "mss>=9.0.1",
+    "aiohttp>=3.9.3",
+]
+
+[project.optional-dependencies]
+gui = [
+    "pynput>=1.7.6",
+]
+voice = [
+    "sounddevice>=0.4.6",
+    "numpy>=1.26.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.5",
+]
+
+[project.scripts]
+sky = "sky.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
